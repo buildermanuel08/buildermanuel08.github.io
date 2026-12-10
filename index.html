@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manuel David – Church apps and design</title>
+<meta name="claude:search" content="A simple personal site for Manuel David, who builds apps for churches and designs church flyers, thumbnails and presentations. It opens with a Bible verse, then lists what he does, links to his public app and gives a way to get in touch. Similar to a creator or freelancer portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500&display=swap">
+<style>
+:root{--bg:#e9ebf2;--surface:#f6f7fb;--ink:#1d1b4b;--muted:#5a4f78;--line:#c9cce0;--accent:#e5336d;--on-accent:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#15142e;--surface:#1e1d3d;--ink:#eceaff;--muted:#a3a1c6;--line:#34325c;--accent:#ff5c90;--on-accent:#15142e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#15142e;--surface:#1e1d3d;--ink:#eceaff;--muted:#a3a1c6;--line:#34325c;--accent:#ff5c90;--on-accent:#15142e}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3,blockquote{font-family:"Bricolage Grotesque","Arial Black",sans-serif;margin:0;letter-spacing:-.02em}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1.25rem}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 0}
+header.top strong{font:800 1.3rem "Bricolage Grotesque",sans-serif}
+nav a{margin-left:1.25rem;text-decoration:none;color:var(--muted)}
+nav a:hover{color:var(--ink)}
+.verse{padding:4rem 0 3rem;border-bottom:1px solid var(--line)}
+blockquote{font-weight:800;font-size:clamp(2rem,6.5vw,4.4rem);line-height:1.08;max-width:20ch}
+.ref{margin:1.25rem 0 0;color:var(--muted);font-size:1.1rem}
+.intro{padding:3rem 0 1rem;display:flex;align-items:center;justify-content:space-between;gap:2rem}
+.intro h1{font-size:clamp(1.6rem,3.5vw,2.3rem);font-weight:700;line-height:1.2;max-width:26ch}
+.profile-pic{width:clamp(8.5rem,22vw,13rem);aspect-ratio:1;flex:0 0 auto;border-radius:50%;object-fit:cover;object-position:center 35%;border:5px solid var(--surface);box-shadow:0 8px 28px rgba(29,27,75,.18)}
+section{padding:2rem 0}
+h2{font-size:1.5rem;font-weight:700;margin-bottom:1rem}
+.do{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.do li{display:grid;grid-template-columns:12rem 1fr;gap:1rem;padding:1.1rem 0;border-bottom:1px solid var(--line)}
+.do b{font:700 1.15rem "Bricolage Grotesque",sans-serif}
+.do span{color:var(--muted)}
+.app{background:var(--ink);color:var(--bg);border-radius:18px;padding:2.25rem}
+.app h2{color:inherit}
+.app p{opacity:.85;margin:0 0 1.5rem;max-width:32rem}
+.btn{display:inline-block;background:var(--accent);color:var(--on-accent);font:700 1rem "Bricolage Grotesque",sans-serif;padding:.85rem 1.4rem;border-radius:999px;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+footer{padding:2rem 0 3rem;color:var(--muted);margin-top:1.5rem;border-top:1px solid var(--line)}
+@media (max-width:640px){.do li{grid-template-columns:1fr;gap:.2rem}.app{padding:1.5rem}nav a{margin-left:.9rem}.intro{gap:1rem}.profile-pic{width:7rem;border-width:3px}}
+@media (max-width:420px){.intro{align-items:flex-start}.profile-pic{width:5.75rem}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><strong>Manuel David</strong><nav><a href="#work">What I do</a><a href="#app">My app</a><a href="#contact">Contact</a></nav></header>
+<main>
+<div class="verse">
+<blockquote>“Serve the LORD with gladness: come before his presence with singing.”</blockquote>
+<p class="ref">Psalm 100:2</p>
+</div>
+<div class="intro"><h1>I’m Manuel David. I build apps for churches and design what they share.</h1><img class="profile-pic" src="Profile.webp" alt="Manuel David profile photo"></div>
+<section id="work">
+<h2>What I do</h2>
+<ul class="do">
+<li><b>Church apps</b><span>Web apps that help a church run and stay connected.</span></li>
+<li><b>Flyers</b><span>Event and service flyers that are clear and easy to read.</span></li>
+<li><b>Thumbnails</b><span>Thumbnails for sermons and livestreams.</span></li>
+<li><b>Presentations</b><span>Slides for services, talks and events.</span></li>
+</ul>
+</section>
+<section id="app">
+<div class="app">
+<h2>My web app</h2>
+<p>Describe what your app does in one or two plain sentences, and who it helps.</p>
+<a class="btn" href="#app">Open the app</a>
+</div>
+</section>
+</main>
+<footer id="contact">Need a flyer, thumbnail, presentation or app? Add your email or WhatsApp link here.</footer>
+</div>
+</body>
+</html>
