@@ -2,11 +2,13 @@
 const C=BP,$=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x)),LS='BiblePresenter.v3.';
 const def={theme:'regular',bg:'royal',font:'Noto Sans Tamil',textColor:'#ffffff',refColor:'#ffffff',size:52,sizeMode:'px',align:'center',left:7,top:8,width:86,height:84,transition:'fade',duration:400,allowReducedMotion:false,slots:[''],englishEdition:''};
 const transitionNames=Object.freeze({cut:'Cut',fade:'Fade',geometric:'Geometric',glitch:'Glitch',slide:'Slide',wipe:'Wipe',zoom:'Zoom',rise:'Rise'});
-const BUILD='github-import-1';
+const BUILD='github-bibles-2';
 const reducedMotion=()=>typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const normalizeDuration=value=>Math.min(3000,Math.max(100,Math.round((Number(value)||400)/50)*50));
 const themeNames={regular:'Regular',english:'English Regular',dual:'Dual Language',chroma:'Regular Chroma',diagonal:'Straight Divided Chroma Key',frame:'Frame Chroma Key'};
 const builtins={};
+const publicBibleMeta={id:'web',language:'English',name:'World English Bible (WEB)',source:'eBible.org; public domain',entries:31103,chapters:1189,blank:5};
+async function loadPublicBible(){const chunks=await Promise.all(Array.from({length:20},(_,i)=>fetch('data/web-'+String(i).padStart(2,'0')+'.json').then(r=>{if(!r.ok)throw Error('Bible data could not be downloaded');return r.json()})));const books=chunks.flat();const r=C.validate(books);if(r.issues.length||r.chapters!==1189)throw Error('Bible data validation failed');editions.web={meta:publicBibleMeta,books};editionsMeta.web=publicBibleMeta;}
 const gradient={
 royal:['Royal Velvet','#4A00E0','#8E2DE2'], burgundy:['Burgundy Wine','#870000','#190A05'], sapphire:['Midnight Sapphire','#071B52','#315FCB'], emerald:['Emerald Silk','#003D32','#168C72'], crimson:['Crimson Ember','#380512','#C52339'], amethyst:['Amethyst Glow','#241048','#9C40BB'], ocean:['Deep Ocean','#03283B','#087EA4'], rosewood:['Rosewood','#3E0E28','#A42C62'], copper:['Copper Dusk','#36130C','#B6572B'], indigo:['Indigo Night','#110A42','#5046C4'], teal:['Teal Lagoon','#00383E','#159D9B'], plum:['Plum Majesty','#250B2B','#762F82'], ruby:['Ruby Noir','#17080D','#9D153E'], cobalt:['Cobalt Dream','#071B60','#185DD8'], forest:['Forest Jewel','#071F18','#358154'], flame:['Violet Flame','#320068','#AF28D9'], gold:['Golden Espresso','#20130A','#9B7029'], cherry:['Cherry Velvet','#3D0520','#C02B5C'], midnight:['Arctic Navy','#06182E','#24758B'], scarlet:['Sunset Garnet','#4B0915','#D46235'], violet:['Violet Sunset','#210549','#810ac5']};
 const fontChoices=['auto','Noto Sans Tamil','Noto Serif Tamil','Georgia','Catamaran','Mukta Malar','Hind Madurai','Arima','Latha','Vijaya','Nirmala UI','Arial','custom'];
@@ -115,7 +117,7 @@ function move(delta){if(!selected)return;let i=rows.findIndex(r=>r.b===selected.
 function updateEditionList(){
  const ids=Object.keys(editions),has=ids.length>0;
  options($('edition'),has?ids.map(id=>[id,editionName(id)]):[['','Import a Bible edition first']],active);
- let nodes=ids.map(id=>{let m=editionsMeta[id],e=el('div','editionRow');e.append(el('strong','',m.language+' · '+m.name),el('span','','Ready · local'));return e});
+ let nodes=ids.map(id=>{let m=editionsMeta[id],e=el('div','editionRow');e.append(el('strong','',m.language+' · '+m.name),el('span','',id==='web'?'Built in · public domain':'Ready · local'));return e});
  $('editionsList').replaceChildren(...nodes);
  for(let k of ['edition','query','book','chapter','mode','apply','previous','next'])$(k).disabled=!has;
  for(let o of $('mode').options)o.disabled=Number(o.value)>Math.max(1,ids.length);
@@ -160,14 +162,14 @@ function toggleTransition(open){
 function syncSettings(){for(let k of ['font','textColor','refColor','size','align','left','top','width','height'])$(k).value=settings[k];syncTransitionUI();$('mode').value=String(settings.slots.length);draft=[...settings.slots];slotsUI();themeUI();mediaUI();options($('templates'),[['','Full screen'],...Object.keys(templates).map(t=>[t,t])],'')}
 function download(name,data){let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=el('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 async function initOperator(){
- makeStage($('previewStage'));try{db=await loadDB();for(let x of await dbGetAll('editions')){editions[x.meta.id]=x;editionsMeta[x.meta.id]=x.meta}for(let x of await dbGetAll('media'))media[x.id]=x;await fontLoad()}catch(e){msg('Browser storage unavailable. Imports may not persist.',true)}
- updateEditionList();syncSettings();render($('previewStage'),{settings,blocks:[]});
+ makeStage($('previewStage'));let publicError=false;const publicLoad=loadPublicBible().catch(e=>{publicError=true;console.error(e)});try{db=await loadDB();for(let x of await dbGetAll('editions')){editions[x.meta.id]=x;editionsMeta[x.meta.id]=x.meta}for(let x of await dbGetAll('media'))media[x.id]=x;await fontLoad()}catch(e){msg('Browser storage unavailable. Imports may not persist.',true)}
+ await publicLoad;updateEditionList();syncSettings();render($('previewStage'),{settings,blocks:[]});
  if(!editions[active])active=Object.keys(editions)[0]||'';
  settings.slots=settings.slots.filter(id=>editions[id]);if(!settings.slots.length)settings.slots=[active];else active=settings.slots[0];
  normalizeLanguageTheme();ready=true;for(let k of ['clear','openOutput','transitionToggle'])$(k).disabled=false;
  save();updateEditionList();syncSettings();
- if(editions[active]){browse(42,1);msg('66 books · '+Object.keys(editions).length+' local Bible editions')}
- else{$('languagePanel').open=$('importPanel').open=true;msg('Import a Bible JSON to get started. Files stay in this browser.');$('results').replaceChildren(el('div','empty','No Bible imported yet. Use Import Bible version in the Scripture Library.'))}
+ if(editions[active]){browse(42,1);msg('66 books · '+Object.keys(editions).length+' Bible edition'+(Object.keys(editions).length===1?'':'s')+(publicError?' · Built-in Bible unavailable':''));if(!editions.ta)$('restorePanel').open=true}
+ else{$('languagePanel').open=$('importPanel').open=true;msg('Built-in Bible could not load. Refresh to retry, or restore your original backup.');$('results').replaceChildren(el('div','empty','No Bible imported yet. Use Import Bible version in the Scripture Library.'))}
  updateLiveStatus();
  $('edition').onchange=()=>{let id=$('edition').value,slots=[...settings.slots],i=slots.indexOf(id);if(i>0)[slots[0],slots[i]]=[slots[i],slots[0]];else slots[0]=id;applySlots(slots);msg('Bible version applied: '+labelMeta(active))};
  $('book').onchange=()=>{enterToken=null;browse(Number($('book').value),1)};$('chapter').onchange=()=>{enterToken=null;browse(Number($('book').value),Number($('chapter').value))};
@@ -196,6 +198,14 @@ async function initOperator(){
  $('exportSettings').onclick=()=>download('Bible-Presenter-settings.json',{schema:3,settings,edits,templates});
  $('settingsFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(d.schema!==3||!d.settings||typeof d.edits!=='object'||typeof d.templates!=='object')throw Error('Unsupported backup');settings=safeSettings(d.settings);edits=Object.fromEntries(Object.entries(d.edits).filter(([k,v])=>typeof v==='string'));templates=Object.fromEntries(Object.entries(d.templates).map(([k,v])=>[k,safeSettings(v)]));applySlots(settings.slots);msg('Settings imported. Re-import media and additional Bibles if missing.')}catch(err){msg('Backup import failed: '+err.message,true)}};
  
+
+ $('restoreBibles').disabled=!db;
+ $('restoreBibles').onclick=async()=>{const b=$('restoreBibles'),status=$('restoreStatus');b.disabled=true;status.textContent='Checking the backup locally…';
+ try{if(!db)throw Error('Browser storage unavailable.');let items=await BPRestore.readBackup($('restoreFile').files[0]);
+  await new Promise((resolve,reject)=>{const tx=db.transaction('editions','readwrite'),store=tx.objectStore('editions');for(const x of items)store.put(x,x.meta.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Storage transaction aborted'));});
+  for(const x of items){editions[x.meta.id]=x;editionsMeta[x.meta.id]=x.meta}
+  active='ta';settings.englishEdition='niv';updateEditionList();applySlots(['ta']);browse(42,1);$('restoreFile').value='';status.textContent='All four original editions restored and saved on this device.';msg('Restored Tamil BSI, Hindi BSI, NIV and ESV.');$('restorePanel').open=false;
+ }catch(e){status.textContent='Restore failed: '+e.message}finally{b.disabled=!db}};
  $('importBible').onclick=async()=>{let report=$('importReport');try{let f=$('importBibleFile').files[0],m=$('manifestFile').files[0],name=$('importName').value.trim();if(!f||!db)throw Error('Choose a JSON file and enable browser storage.');let raw=JSON.parse(await f.text()),manifest=m?JSON.parse(await m.text()):null;name=name||String(raw?.meta?.name||'').trim();if(!name)throw Error('Enter the Bible version name.');let lang=['Tamil','English','Hindi','Other'].includes(raw?.meta?.language)?raw.meta.language:$('importLanguage').value;let {books,report:r}=C.normalizeImport(raw,manifest);report.textContent=r.count+' entries · '+r.chapters+' chapters · '+r.blanks+' blank entries\n'+(r.issues.length?r.issues.slice(0,50).join('\n'):'No structural issues found.');if(r.issues.some(x=>/malformed|duplicate|out of order|missing chapters|empty chapter/.test(x)))throw Error('Resolve malformed or duplicate entries before import.');if(r.issues.length&&!confirm('This file has numbering gaps. Preserve the explicit references and import?'))return;let original=String(raw?.meta?.id||''),reserved={ta:'Tamil',hi:'Hindi',niv:'English',esv:'English'},id=reserved[original]===lang?original:'local-'+crypto.randomUUID(),meta={id,language:lang,name,entries:r.count,chapters:r.chapters,blank:r.blanks},x={meta,books};await dbPut('editions',id,x);editions[id]=x;editionsMeta[id]=meta;updateEditionList();applySlots([id]);$('importName').value='';$('importBibleFile').value='';$('manifestFile').value='';msg('Imported '+name+' · stored only in this browser')}catch(e){report.textContent+=(report.textContent?'\n':'')+'Import stopped: '+e.message}};
  $('importGuide').onclick=()=>download('Bible-Presenter-import-format.json',{instructions:['66 ordered canonical book slots. Chapters in order. Use explicitly numbered [verseNumber, verseText] pairs.','Alternatively use named books with chapters and verse objects {verse,text}.','For verse-string-only arrays provide separate numbering manifest with same 66-book chapter structure and explicit verse number arrays verified for your edition.'],example:{books:[[[[1,'Your supplied verse text']]]]}});
 }

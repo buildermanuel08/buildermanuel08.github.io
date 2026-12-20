@@ -1,0 +1,4 @@
+# Built-in Bible
+World English Bible (WEB), public domain, maintained by [eBible.org](https://ebible.org/).
+Structured source: [HenryJFoster/public-domain-bible-translations](https://github.com/HenryJFoster/public-domain-bible-translations/tree/main/English/World-English-Bible).
+Only the 66 canonical books, 1,189 chapters and 31,103 explicitly numbered entries are included. Five blank source verses remain unavailable; wording is preserved from the source, without an independent full wording audit. These data files are not the user's private NIV, ESV or BSI editions. Those may be restored from the user's own ZIP using local browser storage.

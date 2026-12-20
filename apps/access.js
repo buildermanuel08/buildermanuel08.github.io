@@ -1,11 +1,14 @@
 /* Casual client-side shared app lock. Not an authorization boundary. */
 (() => {
   'use strict';
-  const revision='1', key='manuel-app-access:'+revision, saltHex='de086fd6b8bb0a368ceaa0705449fed6', verifier='5d7b9ec4a6dcf6e185880424bc7f189c3549f7104b0308f27581396a853ac245';
+  const revision='2', appPath=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'')+'/', key='manuel-app-access:'+revision+':'+appPath, saltHex='de086fd6b8bb0a368ceaa0705449fed6', verifier='5d7b9ec4a6dcf6e185880424bc7f189c3549f7104b0308f27581396a853ac245';
   const html=document.documentElement;
   let unlock;
   window.AppAccess=Object.freeze({ready:new Promise(resolve=>{unlock=resolve})});
-  try{if(sessionStorage.getItem(key)===verifier){unlock();return}}catch{}
+  // Every visit to a main app asks again, even after unlocking a different app.
+  // The presenter's companion projector window can inherit this tab's unlock.
+  const companion=appPath==='/apps/bible-presenter/'&&new URLSearchParams(location.search).get('output')==='1';
+  try{if(companion&&window.opener&&sessionStorage.getItem(key)===verifier){unlock();return}sessionStorage.removeItem(key)}catch{}
   html.classList.add('manuel-app-locked');
   const style=document.createElement('style');
   style.textContent=`html.manuel-app-locked,html.manuel-app-locked body{margin:0!important;background:#15142e!important;color:#f4f0ff!important;min-height:100vh!important;overflow:auto!important}
