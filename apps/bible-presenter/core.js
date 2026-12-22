@@ -14,7 +14,7 @@ function ref(r,lang='English'){return (names[lang]||en)[r.b]+' '+r.c+':'+r.v}
 function get(ed,r){return ed?.books?.[r.b]?.[r.c-1]?.find(v=>v[0]===r.v)?.[1]??null}
 function chapter(ed,b,c){return (ed?.books?.[b]?.[c-1]||[]).map(v=>({b,c,v:v[0],text:v[1]}))}
 const key=(id,r)=>id+':'+r.b+':'+r.c+':'+r.v;
-function mapped(source,target,r){const old=['ta','hi'], modern=['esv','niv'];if(r.b===63&&r.c===1&&r.v>=14){if(old.includes(source)&&modern.includes(target)&&r.v===14)return [{...r,v:14},{...r,v:15}];if(modern.includes(source)&&old.includes(target)&&r.v===15)return [{...r,v:14}]}return [r]}
+function mapped(source,target,r){const old=['ta','hi','ta1957','hi1911','asv','web'], modern=['esv','niv'];if(r.b===63&&r.c===1&&r.v>=14){if(old.includes(source)&&modern.includes(target)&&r.v===14)return [{...r,v:14},{...r,v:15}];if(modern.includes(source)&&old.includes(target)&&r.v===15)return [{...r,v:14}]}return [r]}
 const expectedChapters=[50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
 function validate(books){let issues=[],blanks=0,count=0,chapters=0;
  if(!Array.isArray(books)||books.length!==66)throw Error('Expected exactly 66 canonical book slots.');

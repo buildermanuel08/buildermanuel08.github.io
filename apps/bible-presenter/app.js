@@ -2,13 +2,28 @@
 const C=BP,$=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x)),LS='BiblePresenter.v3.';
 const def={theme:'regular',bg:'royal',font:'Noto Sans Tamil',textColor:'#ffffff',refColor:'#ffffff',size:52,sizeMode:'px',align:'center',left:7,top:8,width:86,height:84,transition:'fade',duration:400,allowReducedMotion:false,slots:[''],englishEdition:''};
 const transitionNames=Object.freeze({cut:'Cut',fade:'Fade',geometric:'Geometric',glitch:'Glitch',slide:'Slide',wipe:'Wipe',zoom:'Zoom',rise:'Rise'});
-const BUILD='github-bibles-2';
+const BUILD='github-bibles-3';
 const reducedMotion=()=>typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const normalizeDuration=value=>Math.min(3000,Math.max(100,Math.round((Number(value)||400)/50)*50));
 const themeNames={regular:'Regular',english:'English Regular',dual:'Dual Language',chroma:'Regular Chroma',diagonal:'Straight Divided Chroma Key',frame:'Frame Chroma Key'};
 const builtins={};
-const publicBibleMeta={id:'web',language:'English',name:'World English Bible (WEB)',source:'eBible.org; public domain',entries:31103,chapters:1189,blank:5};
-async function loadPublicBible(){const chunks=await Promise.all(Array.from({length:20},(_,i)=>fetch('data/web-'+String(i).padStart(2,'0')+'.json').then(r=>{if(!r.ok)throw Error('Bible data could not be downloaded');return r.json()})));const books=chunks.flat();const r=C.validate(books);if(r.issues.length||r.chapters!==1189)throw Error('Bible data validation failed');editions.web={meta:publicBibleMeta,books};editionsMeta.web=publicBibleMeta;}
+const publicEditionOrder=['ta1957','web','asv','hi1911'];
+const primaryEditionOrder=['ta','ta1957','niv','esv','web','asv','hi','hi1911'];
+const publicEditionIds=new Set(publicEditionOrder);
+function editionIDs(){return Object.keys(editions).sort((a,b)=>{const x=primaryEditionOrder.indexOf(a),y=primaryEditionOrder.indexOf(b);return (x<0?99:x)-(y<0?99:y)})}
+async function loadPublicBibles(){
+ const response=await fetch('data/editions-v3.json');if(!response.ok)throw Error('Bible edition manifest unavailable');
+ const specs=await response.json();
+ const result=await Promise.allSettled(specs.map(async spec=>{
+   const parts=await Promise.all(Array.from({length:spec.chunks},(_,i)=>fetch('data/'+spec.id+'-'+String(i).padStart(2,'0')+'.json').then(r=>{if(!r.ok)throw Error(spec.name+' download failed');return r.json()})));
+   const books=parts.flat(),report=C.validate(books);
+   if(report.issues.length||report.chapters!==1189||report.count!==spec.entries)throw Error(spec.name+' failed structural validation');
+   return {meta:{...spec,blank:report.blanks},books};
+ }));
+ const errors=[];
+ for(let i=0;i<specs.length;i++){const r=result[i],spec=specs[i];if(r.status==='fulfilled'){editions[spec.id]=r.value;editionsMeta[spec.id]=r.value.meta;}else{errors.push(spec.language+' · '+spec.name);console.error(r.reason);}}
+ return errors;
+}
 const gradient={
 royal:['Royal Velvet','#4A00E0','#8E2DE2'], burgundy:['Burgundy Wine','#870000','#190A05'], sapphire:['Midnight Sapphire','#071B52','#315FCB'], emerald:['Emerald Silk','#003D32','#168C72'], crimson:['Crimson Ember','#380512','#C52339'], amethyst:['Amethyst Glow','#241048','#9C40BB'], ocean:['Deep Ocean','#03283B','#087EA4'], rosewood:['Rosewood','#3E0E28','#A42C62'], copper:['Copper Dusk','#36130C','#B6572B'], indigo:['Indigo Night','#110A42','#5046C4'], teal:['Teal Lagoon','#00383E','#159D9B'], plum:['Plum Majesty','#250B2B','#762F82'], ruby:['Ruby Noir','#17080D','#9D153E'], cobalt:['Cobalt Dream','#071B60','#185DD8'], forest:['Forest Jewel','#071F18','#358154'], flame:['Violet Flame','#320068','#AF28D9'], gold:['Golden Espresso','#20130A','#9B7029'], cherry:['Cherry Velvet','#3D0520','#C02B5C'], midnight:['Arctic Navy','#06182E','#24758B'], scarlet:['Sunset Garnet','#4B0915','#D46235'], violet:['Violet Sunset','#210549','#810ac5']};
 const fontChoices=['auto','Noto Sans Tamil','Noto Serif Tamil','Georgia','Catamaran','Mukta Malar','Hind Madurai','Arima','Latha','Vijaya','Nirmala UI','Arial','custom'];
@@ -115,18 +130,20 @@ function findSearch(){let q=$('query').value.trim();if(!q){browse(Number($('book
 function present(){if(!selected)return;notifyLive({...snap(),action:'present'});msg('Sent to live output · '+transitionNames[settings.transition]+(settings.transition==='cut'?'':' · '+settings.duration+' ms'))}
 function move(delta){if(!selected)return;let i=rows.findIndex(r=>r.b===selected.b&&r.c===selected.c&&r.v===selected.v),n=rows[i+delta];if(!n){let b=selected.b,c=selected.c+delta;if(c<1){b--;if(b<0)return;c=editions[active].books[b].length}if(c>editions[active].books[b].length){b++;if(b>=66)return;c=1}browse(b,c,false);n=delta>0?rows[0]:rows.at(-1)}if(n){select(n);revealSelection()}}
 function updateEditionList(){
- const ids=Object.keys(editions),has=ids.length>0;
+ const ids=editionIDs(),has=ids.length>0;
  options($('edition'),has?ids.map(id=>[id,editionName(id)]):[['','Import a Bible edition first']],active);
- let nodes=ids.map(id=>{let m=editionsMeta[id],e=el('div','editionRow');e.append(el('strong','',m.language+' · '+m.name),el('span','',id==='web'?'Built in · public domain':'Ready · local'));return e});
+ let nodes=ids.map(id=>{let m=editionsMeta[id],e=el('div','editionRow');e.append(el('strong','',m.language+' · '+m.name),el('span','',publicEditionIds.has(id)?'Built in · public domain':'Ready · local'));return e});
  $('editionsList').replaceChildren(...nodes);
  for(let k of ['edition','query','book','chapter','mode','apply','previous','next'])$(k).disabled=!has;
  for(let o of $('mode').options)o.disabled=Number(o.value)>Math.max(1,ids.length);
 }
 function slotsUI(){
- const ids=Object.keys(editions),n=Math.min(3,ids.length,Number($('mode').value)||1);
+ const ids=editionIDs(),n=Math.min(3,ids.length,Number($('mode').value)||1);
  if(!n){$('positions').replaceChildren(el('p','muted','Import a Bible JSON to enable slide languages.'));return}
  draft=[...new Set(draft.filter(id=>ids.includes(id)))].slice(0,n);
- for(let id of [active,...ids])if(draft.length<n&&ids.includes(id)&&!draft.includes(id))draft.push(id);
+ if(!draft.length&&ids.includes(active))draft.push(active);
+ for(let lang of ['Tamil','English','Hindi'])if(draft.length<n&&!draft.some(id=>editionsMeta[id]?.language===lang)){let id=ids.find(id=>editionsMeta[id]?.language===lang);if(id)draft.push(id)}
+ for(let id of ids)if(draft.length<n&&!draft.includes(id))draft.push(id);
  const items=[];
  for(let i=0;i<n;i++){let id=draft[i],m=editionsMeta[id],langs=[...new Set(ids.map(id=>editionsMeta[id].language))],a=el('div','position'),sl=el('select'),sv=el('select');
  sl.setAttribute('aria-label','Language '+(i+1));sv.setAttribute('aria-label','Bible version '+(i+1));
@@ -136,7 +153,7 @@ function slotsUI(){
  $('positions').replaceChildren(...items)
 }
 function themeUI(){let frag=document.createDocumentFragment();for(let [id,name] of Object.entries(themeNames)){let b=el('button','tile'+(settings.theme===id?' active':''));b.append(el('span','',name),el('small','',themeDescriptions[id]));b.disabled=!ready;b.onclick=()=>setTheme(id);frag.append(b)}$('themes').replaceChildren(frag)}
-function setTheme(id){if(id==='english'&&!Object.values(editionsMeta).some(m=>m.language==='English')){msg('Import an English Bible to use this theme.',true);$('languagePanel').open=$('importPanel').open=true;return}if(id==='dual'&&!['Tamil','English'].every(lang=>Object.values(editionsMeta).some(m=>m.language===lang))){msg('Import Tamil and English Bible editions to use this theme.',true);$('languagePanel').open=$('importPanel').open=true;return}settings.theme=id;settings.font=id==='english'?'Georgia':'Noto Sans Tamil';settings.align='center';settings.top=8;settings.height=84;settings.size=52;let english=settings.slots.find(x=>editionsMeta[x]?.language==='English')||Object.keys(editions).find(x=>editionsMeta[x].language==='English'), tamil=Object.keys(editions).find(x=>editionsMeta[x].language==='Tamil');if(isChroma(id)){settings.size=38;settings.left=54;settings.width=44;settings.top=6;settings.height=85;settings.refColor='#ffdb60'}else{settings.left=7;settings.width=86;settings.refColor='#ffffff'}let slots=id==='english'?[english]:id==='dual'?[tamil,english]:[active];applySlots(slots);msg(themeNames[settings.theme]+' applied to preview and output.')}
+function setTheme(id){if(id==='english'&&!Object.values(editionsMeta).some(m=>m.language==='English')){msg('Import an English Bible to use this theme.',true);$('languagePanel').open=$('importPanel').open=true;return}if(id==='dual'&&!['Tamil','English'].every(lang=>Object.values(editionsMeta).some(m=>m.language===lang))){msg('Import Tamil and English Bible editions to use this theme.',true);$('languagePanel').open=$('importPanel').open=true;return}settings.theme=id;settings.font=id==='english'?'Georgia':'Noto Sans Tamil';settings.align='center';settings.top=8;settings.height=84;settings.size=52;let english=settings.slots.find(x=>editionsMeta[x]?.language==='English')||editionIDs().find(x=>editionsMeta[x].language==='English'), tamil=editionIDs().find(x=>editionsMeta[x].language==='Tamil');if(isChroma(id)){settings.size=38;settings.left=54;settings.width=44;settings.top=6;settings.height=85;settings.refColor='#ffdb60'}else{settings.left=7;settings.width=86;settings.refColor='#ffffff'}let slots=id==='english'?[english]:id==='dual'?[tamil,english]:[active];applySlots(slots);msg(themeNames[settings.theme]+' applied to preview and output.')}
 
 function mediaUI(){let transparent=$('transparentBg');transparent.classList.toggle('active',settings.bg==='transparent');transparent.onclick=()=>{settings.bg='transparent';mediaUI();refreshPresentation()};let arr=[['serve','Serve God · Motion'],...Object.entries(gradient).map(([id,g])=>[id,g[0]]),['black','Black'],...Object.values(media).filter(m=>m.id!=='serve').map(m=>[m.id,m.name])];let frag=document.createDocumentFragment();for(let [id,name] of arr){let b=el('button','tile'+(settings.bg===id?' active':'')),t=el('div','thumb');b.title=name;b.setAttribute('aria-label',name);if(gradient[id])t.append(gradientNode(id));else if(id==='transparent')t.style.backgroundImage='repeating-conic-gradient(#667785 0% 25%,#354454 0% 50%)';else if(media[id]){let m=media[id],e=el(m.type.startsWith('video/')?'video':'img');e.src=URL.createObjectURL(m.blob);e.onload=()=>URL.revokeObjectURL(e.src);e.onloadeddata=()=>URL.revokeObjectURL(e.src);e.muted=true;t.append(e)}else if(id==='serve'){let e=el('img');e.src='assets/serve-god-motion.webp';e.alt='';t.append(e)}else t.style.background='#000';b.append(t,el('span','caption',name));b.onclick=()=>{settings.bg=id;mediaUI();refreshPresentation()};frag.append(b)}$('media').replaceChildren(frag)}
 function updateEditor(){let blocks=slideBlocks(),prev=$('editSelect').value,items=[];for(let b of blocks)for(let i of b.items)items.push([i.key,labelMeta(b.id)+' · '+C.ref(i.r,b.language)]);options($('editSelect'),items,prev);$('editSelectLabel').hidden=items.length<=1;loadEdit()}
@@ -162,13 +179,16 @@ function toggleTransition(open){
 function syncSettings(){for(let k of ['font','textColor','refColor','size','align','left','top','width','height'])$(k).value=settings[k];syncTransitionUI();$('mode').value=String(settings.slots.length);draft=[...settings.slots];slotsUI();themeUI();mediaUI();options($('templates'),[['','Full screen'],...Object.keys(templates).map(t=>[t,t])],'')}
 function download(name,data){let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=el('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 async function initOperator(){
- makeStage($('previewStage'));let publicError=false;const publicLoad=loadPublicBible().catch(e=>{publicError=true;console.error(e)});try{db=await loadDB();for(let x of await dbGetAll('editions')){editions[x.meta.id]=x;editionsMeta[x.meta.id]=x.meta}for(let x of await dbGetAll('media'))media[x.id]=x;await fontLoad()}catch(e){msg('Browser storage unavailable. Imports may not persist.',true)}
+ makeStage($('previewStage'));msg('Loading Tamil, English and Hindi Bibles…');let publicErrors=[];const publicLoad=loadPublicBibles().then(e=>{publicErrors=e}).catch(e=>{publicErrors=['Built-in editions'];console.error(e)});try{db=await loadDB();for(let x of await dbGetAll('editions')){editions[x.meta.id]=x;editionsMeta[x.meta.id]=x.meta}for(let x of await dbGetAll('media'))media[x.id]=x;await fontLoad()}catch(e){msg('Browser storage unavailable. Imports may not persist.',true)}
  await publicLoad;updateEditionList();syncSettings();render($('previewStage'),{settings,blocks:[]});
- if(!editions[active])active=Object.keys(editions)[0]||'';
+ // Preserve imported editions and settings. Switch old WEB-only installations to the new Tamil default once.
+ if(!read('multilingualRollout',false)&&!editions.ta&&editions.ta1957&&(active===''||active==='web')&&settings.slots.every(id=>!id||id==='web')){active='ta1957';settings.slots=[active];settings.englishEdition='web';}
+ if(!editions[active])active=editionIDs()[0]||'';
  settings.slots=settings.slots.filter(id=>editions[id]);if(!settings.slots.length)settings.slots=[active];else active=settings.slots[0];
+ if(editions.ta1957&&editions.hi1911&&editions.web&&editions.asv)write('multilingualRollout',true);
  normalizeLanguageTheme();ready=true;for(let k of ['clear','openOutput','transitionToggle'])$(k).disabled=false;
  save();updateEditionList();syncSettings();
- if(editions[active]){browse(42,1);msg('66 books · '+Object.keys(editions).length+' Bible edition'+(Object.keys(editions).length===1?'':'s')+(publicError?' · Built-in Bible unavailable':''));if(!editions.ta)$('restorePanel').open=true}
+ if(editions[active]){browse(42,1);let langs=new Set(Object.values(editionsMeta).map(m=>m.language));msg(langs.size+' language'+(langs.size===1?'':'s')+' · '+Object.keys(editions).length+' Bible editions'+(publicErrors.length?' · Some editions failed to load; refresh to retry.':''),publicErrors.length>0);if(publicErrors.length&&!editions.ta&&!editions.ta1957)$('restorePanel').open=true}
  else{$('languagePanel').open=$('importPanel').open=true;msg('Built-in Bible could not load. Refresh to retry, or restore your original backup.');$('results').replaceChildren(el('div','empty','No Bible imported yet. Use Import Bible version in the Scripture Library.'))}
  updateLiveStatus();
  $('edition').onchange=()=>{let id=$('edition').value,slots=[...settings.slots],i=slots.indexOf(id);if(i>0)[slots[0],slots[i]]=[slots[i],slots[0]];else slots[0]=id;applySlots(slots);msg('Bible version applied: '+labelMeta(active))};
